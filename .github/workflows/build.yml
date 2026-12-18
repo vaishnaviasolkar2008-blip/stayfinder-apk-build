@@ -22,8 +22,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt flet
 
+      - name: Set Custom App Icon
+        run: |
+          if [ -f "assets/stayfinder_app_icon.png" ]; then
+            cp assets/stayfinder_app_icon.png assets/icon.png
+          fi
+
       - name: Build Android APK
-        run: flet build apk --module-name SF303 --yes
+        run: flet build apk --module-name SF303 --project StayFinder --product "StayFinder Khamgaon" --yes
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
