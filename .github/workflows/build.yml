@@ -29,7 +29,7 @@ jobs:
           fi
 
       - name: Build Android APK
-        run: flet build apk --module-name SF303 --project StayFinder --product "StayFinder Khamgaon" --yes
+        run: flet build apk --module-name SF305 --project StayFinder --product "StayFinder Khamgaon" --yes
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
