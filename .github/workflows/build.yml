@@ -33,16 +33,19 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements_android.txt
 
-      - name: Prepare assets folder
+      - name: Prepare app entry (main.py) and assets
         run: |
           mkdir -p assets
+          if [ -f "SF315.py" ] && [ ! -f "main.py" ]; then
+            cp SF315.py main.py
+          fi
           if [ -f "stayfinder_app_icon.png" ] && [ ! -f "assets/stayfinder_app_icon.png" ]; then
             cp stayfinder_app_icon.png assets/stayfinder_app_icon.png
           fi
 
       - name: Build Android APK
         run: |
-          flet build apk SF315.py \
+          flet build apk . \
             --project "StayFinder Khamgaon" \
             --org "com.stayfinder.khamgaon"
 
