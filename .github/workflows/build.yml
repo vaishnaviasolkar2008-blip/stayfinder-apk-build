@@ -44,8 +44,7 @@ jobs:
         run: |
           flet build apk SF315.py \
             --project "StayFinder Khamgaon" \
-            --org "com.stayfinder.khamgaon" \
-            --assets-dir "assets"
+            --org "com.stayfinder.khamgaon"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
