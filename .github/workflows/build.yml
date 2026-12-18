@@ -3,11 +3,13 @@ name: Build StayFinder APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -15,24 +17,38 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
+
+      - name: Prepare Android-safe requirements
+        run: |
+          cat <<'EOF' > requirements_android.txt
+          flet>=0.24.0
+          supabase>=2.0.0
+          openpyxl>=3.1.0
+          opencv-python-headless>=4.10.0
+          EOF
 
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt flet
+          pip install -r requirements_android.txt
 
-      - name: Set Custom App Icon
+      - name: Prepare assets folder
         run: |
-          if [ -f "assets/stayfinder_app_icon.png" ]; then
-            cp assets/stayfinder_app_icon.png assets/icon.png
+          mkdir -p assets
+          if [ -f "stayfinder_app_icon.png" ] && [ ! -f "assets/stayfinder_app_icon.png" ]; then
+            cp stayfinder_app_icon.png assets/stayfinder_app_icon.png
           fi
 
       - name: Build Android APK
-        run: flet build apk --module-name SF305 --project StayFinder --product "StayFinder Khamgaon" --yes
+        run: |
+          flet build apk SF315.py \
+            --project "StayFinder Khamgaon" \
+            --org "com.stayfinder.khamgaon" \
+            --assets-dir "assets"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: stayfinder-apk
+          name: StayFinder-Khamgaon-APK
           path: build/apk/*.apk
