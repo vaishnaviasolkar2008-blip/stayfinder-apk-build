@@ -45,7 +45,7 @@ jobs:
 
       - name: Build Android APK
         run: |
-          flet build apk . \
+          yes | flet build apk . \
             --project "StayFinder Khamgaon" \
             --org "com.stayfinder.khamgaon"
 
