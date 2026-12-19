@@ -3,7 +3,7 @@ name = "stayfinder-khamgaon"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-  "flet>=0.24.0",
+  "flet>=1.0.0",
   "supabase>=2.0.0",
   "openpyxl>=3.1.0",
   "pillow>=10.0.0",
@@ -15,8 +15,8 @@ product = "StayFinder Khamgaon"
 assets_dir = "assets"
 
 [tool.flet.android]
-icon = "assets/stayfinder_app_icon.png"
-adaptive_icon_background = "#0A0E14"
+icon = "assets/stayfinder_icon.png"
+adaptive_icon_background = "#0B111E"
 permissions = [
   "android.permission.INTERNET",
   "android.permission.CAMERA",
