@@ -11,8 +11,10 @@ dependencies = [
 [tool.flet]
 org = "com.stayfinder.khamgaon"
 product = "StayFinder Khamgaon"
+assets_dir = "assets"
 
 [tool.flet.android]
+icon = "assets/stayfinder_app_icon.png"
 permissions = [
   "android.permission.INTERNET",
   "android.permission.CAMERA",
