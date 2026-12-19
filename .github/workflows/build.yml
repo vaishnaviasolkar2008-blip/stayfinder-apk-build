@@ -3,65 +3,34 @@ name: Build StayFinder APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ main ]
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Prepare Android-safe requirements
-        run: |
-          cat <<'EOF' > requirements_android.txt
-          flet>=0.24.0
-          supabase>=2.0.0
-          openpyxl>=3.1.0
-          opencv-python-headless>=4.10.0
-          EOF
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements_android.txt
-
-      - name: Prepare app entry (main.py) and custom logo
+      - name: Prepare assets and icon
         run: |
           mkdir -p assets
-          if [ -f "SF315_0_2.py" ]; then
-            cp SF315_0_2.py main.py
-          elif [ -f "SF315.py" ] && [ ! -f "main.py" ]; then
-            cp SF315.py main.py
-          fi
-
-          # Repo root ला नवा लोगो ठेवला असेल तर assets मध्ये sync करा;
-          # अन्यथा assets मध्ये आधीच असलेला घरचा लोगो जसाच्या तसा ठेवा.
           if [ -f "stayfinder_app_icon.png" ]; then
             cp -f stayfinder_app_icon.png assets/stayfinder_app_icon.png
           fi
           ls -la assets
 
       - name: Build Android APK
-        run: |
-          ICON_ARG=""
-          if [ -f "assets/stayfinder_app_icon.png" ]; then
-            ICON_ARG="--icon assets/stayfinder_app_icon.png"
-          fi
-          yes | flet build apk . \
-            --project "StayFinder Khamgaon" \
-            --org "com.stayfinder.khamgaon" \
-            $ICON_ARG
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: apk
+          runner-python-version: "3.14"
+          bundled-python-version: "3.14"
+          build-number: ${{ github.run_number }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: StayFinder-Khamgaon-APK
+          name: stayfinder-android-apk
           path: build/apk/*.apk
+          archive: false
