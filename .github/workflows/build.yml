@@ -16,12 +16,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      - name: Verify assets icon
+      - name: Verify StayFinder icon in assets
         run: |
           mkdir -p assets
           if [ -f "stayfinder_app_icon.png" ] && [ ! -f "assets/stayfinder_app_icon.png" ]; then
             cp -f stayfinder_app_icon.png assets/stayfinder_app_icon.png
           fi
+          test -f "assets/stayfinder_app_icon.png" && echo "OK: assets/stayfinder_app_icon.png found" || echo "WARN: assets/stayfinder_app_icon.png missing"
           ls -la assets
 
       - name: Build Android APK
