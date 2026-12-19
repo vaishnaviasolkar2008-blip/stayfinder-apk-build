@@ -1,0 +1,21 @@
+[project]
+name = "stayfinder-khamgaon"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "flet>=0.24.0",
+  "supabase>=2.0.0",
+  "openpyxl>=3.1.0",
+]
+
+[tool.flet]
+org = "com.stayfinder.khamgaon"
+product = "StayFinder Khamgaon"
+
+[tool.flet.android]
+permissions = [
+  "android.permission.INTERNET",
+  "android.permission.CAMERA",
+  "android.permission.ACCESS_FINE_LOCATION",
+  "android.permission.ACCESS_COARSE_LOCATION",
+]
