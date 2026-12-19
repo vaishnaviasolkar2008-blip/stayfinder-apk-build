@@ -33,21 +33,32 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements_android.txt
 
-      - name: Prepare app entry (main.py) and assets
+      - name: Prepare app entry (main.py) and custom logo
         run: |
           mkdir -p assets
-          if [ -f "SF315.py" ] && [ ! -f "main.py" ]; then
+          if [ -f "SF315_0_2.py" ]; then
+            cp SF315_0_2.py main.py
+          elif [ -f "SF315.py" ] && [ ! -f "main.py" ]; then
             cp SF315.py main.py
           fi
-          if [ -f "stayfinder_app_icon.png" ] && [ ! -f "assets/stayfinder_app_icon.png" ]; then
-            cp stayfinder_app_icon.png assets/stayfinder_app_icon.png
+
+          # Repo root ला नवा लोगो ठेवला असेल तर assets मध्ये sync करा;
+          # अन्यथा assets मध्ये आधीच असलेला घरचा लोगो जसाच्या तसा ठेवा.
+          if [ -f "stayfinder_app_icon.png" ]; then
+            cp -f stayfinder_app_icon.png assets/stayfinder_app_icon.png
           fi
+          ls -la assets
 
       - name: Build Android APK
         run: |
+          ICON_ARG=""
+          if [ -f "assets/stayfinder_app_icon.png" ]; then
+            ICON_ARG="--icon assets/stayfinder_app_icon.png"
+          fi
           yes | flet build apk . \
             --project "StayFinder Khamgaon" \
-            --org "com.stayfinder.khamgaon"
+            --org "com.stayfinder.khamgaon" \
+            $ICON_ARG
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
