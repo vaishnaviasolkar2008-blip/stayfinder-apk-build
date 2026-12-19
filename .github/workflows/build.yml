@@ -19,26 +19,29 @@ jobs:
       - name: Prepare StayFinder logo & assets
         run: |
           mkdir -p assets
-          if [ -f "stayfinder_app_icon.png" ] && [ ! -f "assets/stayfinder_app_icon.png" ]; then
-            cp -f stayfinder_app_icon.png assets/stayfinder_app_icon.png
+          if [ -f "assets/stayfinder_app_icon.png" ] && [ ! -f "assets/stayfinder_icon.png" ]; then
+            cp -f assets/stayfinder_app_icon.png assets/stayfinder_icon.png
+          fi
+          if [ -f "stayfinder_icon.png" ] && [ ! -f "assets/stayfinder_icon.png" ]; then
+            cp -f stayfinder_icon.png assets/stayfinder_icon.png
           fi
           python3 -m pip install --quiet --break-system-packages pillow || pip install --quiet pillow
           python3 - <<'PY'
           import os
           from PIL import Image
 
-          logo_path = "assets/stayfinder_app_icon.png"
+          logo_path = "assets/stayfinder_icon.png"
           if os.path.exists(logo_path):
               img = Image.open(logo_path).convert("RGBA")
               size = max(img.size)
-              canvas = Image.new("RGBA", (size, size), (10, 14, 20, 255))
+              canvas = Image.new("RGBA", (size, size), (11, 17, 30, 255))
               img.thumbnail((int(size * 0.82), int(size * 0.82)), Image.Resampling.LANCZOS)
               offset = ((size - img.width) // 2, (size - img.height) // 2)
               canvas.paste(img, offset, img)
               canvas.save(logo_path, "PNG")
               print("Prepared square StayFinder icon:", logo_path, canvas.size)
           else:
-              print("WARNING: assets/stayfinder_app_icon.png not found")
+              print("WARNING: assets/stayfinder_icon.png not found")
           PY
           ls -la assets
 
@@ -61,4 +64,3 @@ jobs:
         with:
           name: stayfinder-android-apk
           path: build/apk/*.apk
-          archive: false
