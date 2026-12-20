@@ -16,15 +16,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v6
 
-      - name: Inject StayFinder launcher icon into APK sources
+      - name: Prepare StayFinder icon (keep original intact)
         run: |
           SRC="assets/stayfinder_app_icon.png"
           test -f "$SRC"
-          cp -f "$SRC" "assets/stayfinder_icon.png"
-
+          mkdir -p /tmp/stayfinder_icon
           python3 -m pip install --quiet --break-system-packages pillow || pip install --quiet pillow
           python3 - <<'PY'
-          import os, glob
           from PIL import Image
 
           src = "assets/stayfinder_app_icon.png"
@@ -33,26 +31,12 @@ jobs:
           if bbox:
               img = img.crop(bbox)
 
-          def make_square(size, pad_ratio=0.72):
-              canvas = Image.new("RGBA", (size, size), (16, 185, 129, 255))
-              thumb = img.copy()
-              thumb.thumbnail((int(size * pad_ratio), int(size * pad_ratio)), Image.Resampling.LANCZOS)
-              canvas.paste(thumb, ((size - thumb.width) // 2, (size - thumb.height) // 2), thumb)
-              return canvas.convert("RGB")
-
-          # Android mipmap densities
-          mipmaps = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-          for root_dir in glob.glob("**/android/app/src/main/res", recursive=True):
-              for folder, px in mipmaps.items():
-                  out_dir = os.path.join(root_dir, folder)
-                  if os.path.isdir(out_dir):
-                      make_square(px).save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+          size = 1024
+          canvas = Image.new("RGBA", (size, size), (16, 185, 129, 255))
+          img.thumbnail((int(size * 0.68), int(size * 0.68)), Image.Resampling.LANCZOS)
+          canvas.paste(img, ((size - img.width) // 2, (size - img.height) // 2), img)
+          canvas.save("/tmp/stayfinder_icon/stayfinder_icon_1024.png", "PNG")
+          print("Prepared /tmp/stayfinder_icon/stayfinder_icon_1024.png")
           PY
 
       - name: Build Android APK
@@ -62,38 +46,6 @@ jobs:
           runner-python-version: "3.14"
           bundled-python-version: "3.14"
           build-number: ${{ github.run_number }}
-
-      - name: Apply StayFinder icon to generated Flutter/Android res (if present)
-        run: |
-          python3 - <<'PY'
-          import os, glob
-          from PIL import Image
-
-          src = "assets/stayfinder_app_icon.png"
-          if not os.path.exists(src):
-              raise SystemExit(0)
-          img = Image.open(src).convert("RGBA")
-          bbox = img.getbbox()
-          if bbox:
-              img = img.crop(bbox)
-
-          mipmaps = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-          for root_dir in glob.glob("**/res", recursive=True):
-              for folder, px in mipmaps.items():
-                  out_dir = os.path.join(root_dir, folder)
-                  if os.path.isdir(out_dir):
-                      canvas = Image.new("RGBA", (px, px), (16, 185, 129, 255))
-                      thumb = img.copy()
-                      thumb.thumbnail((int(px * 0.72), int(px * 0.72)), Image.Resampling.LANCZOS)
-                      canvas.paste(thumb, ((px - thumb.width) // 2, (px - thumb.height) // 2), thumb)
-                      canvas.convert("RGB").save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
-          PY
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
