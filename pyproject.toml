@@ -16,7 +16,7 @@ assets_dir = "assets"
 
 [tool.flet.android]
 icon = "assets/stayfinder_icon.png"
-adaptive_icon_background = "#0B111E"
+adaptive_icon_background = "#10B981"
 permissions = [
   "android.permission.INTERNET",
   "android.permission.CAMERA",
