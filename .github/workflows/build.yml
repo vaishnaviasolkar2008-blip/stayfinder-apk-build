@@ -101,19 +101,15 @@ jobs:
               --assets-dir assets \
               --android-adaptive-icon assets/StayFinder_Khamgaon_Logo.png \
               --splash-img assets/StayFinder_Khamgaon_Logo.png \
-              --permissions INTERNET \
-              --permissions CAMERA \
-              --permissions ACCESS_FINE_LOCATION \
-              --permissions ACCESS_COARSE_LOCATION
+              --permissions camera \
+              --permissions location
           else
             flet build apk main.py \
               --project "StayFinder Khamgaon" \
               --org "com.stayfinder.khamgaon" \
               --assets-dir assets \
-              --permissions INTERNET \
-              --permissions CAMERA \
-              --permissions ACCESS_FINE_LOCATION \
-              --permissions ACCESS_COARSE_LOCATION
+              --permissions camera \
+              --permissions location
           fi
 
       - name: Upload APK artifact
