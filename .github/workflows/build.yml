@@ -22,66 +22,6 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Resolve entrypoint and logo asset
-        run: |
-          set -e
-          if [ ! -f main.py ]; then
-            if [ -f SF305.py ]; then
-              cp SF305.py main.py
-            else
-              LATEST_SF=$(ls -1 SF315*.py SF*.py 2>/dev/null | head -n 1 || true)
-              if [ -n "$LATEST_SF" ]; then
-                cp "$LATEST_SF" main.py
-              else
-                echo "ERROR: No main.py or SF*.py entrypoint found"
-                exit 1
-              fi
-            fi
-          fi
-
-          mkdir -p assets
-          LOGO_SRC=""
-          if [ -f assets/StayFinder_Khamgaon_Logo.png ]; then
-            LOGO_SRC="assets/StayFinder_Khamgaon_Logo.png"
-          elif [ -f StayFinder_Khamgaon_Logo.png ]; then
-            cp StayFinder_Khamgaon_Logo.png assets/StayFinder_Khamgaon_Logo.png
-            LOGO_SRC="assets/StayFinder_Khamgaon_Logo.png"
-          elif [ -f assets/stayfinder_app_icon.png ]; then
-            cp assets/stayfinder_app_icon.png assets/StayFinder_Khamgaon_Logo.png
-            LOGO_SRC="assets/StayFinder_Khamgaon_Logo.png"
-          fi
-
-          if [ -n "$LOGO_SRC" ]; then
-            cp "$LOGO_SRC" assets/stayfinder_app_icon.png
-            echo "LOGO_READY=1" >> "$GITHUB_ENV"
-          else
-            echo "WARNING: Logo not found in repo or assets/; building APK without custom icon flags."
-            echo "LOGO_READY=0" >> "$GITHUB_ENV"
-          fi
-
-      - name: Ensure Android camera & location manifest permissions
-        run: |
-          set -e
-          python - <<'PY'
-          from pathlib import Path
-
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          perms = [
-              "android.permission.INTERNET",
-              "android.permission.CAMERA",
-              "android.permission.ACCESS_FINE_LOCATION",
-              "android.permission.ACCESS_COARSE_LOCATION",
-          ]
-          if manifest.exists():
-              text = manifest.read_text(encoding="utf-8")
-              missing = [p for p in perms if p not in text]
-              if missing:
-                  insert = "\n".join(f'    <uses-permission android:name="{p}" />' for p in missing)
-                  if "<application" in text:
-                      text = text.replace("<application", insert + "\n<application", 1)
-                      manifest.write_text(text, encoding="utf-8")
-          PY
-
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -94,23 +34,23 @@ jobs:
       - name: Build Android APK
         run: |
           set -e
-          if [ "$LOGO_READY" = "1" ]; then
-            flet build apk main.py \
-              --project "StayFinder Khamgaon" \
-              --org "com.stayfinder.khamgaon" \
-              --assets-dir assets \
-              --android-adaptive-icon assets/StayFinder_Khamgaon_Logo.png \
-              --splash-img assets/StayFinder_Khamgaon_Logo.png \
-              --permissions camera \
-              --permissions location
-          else
-            flet build apk main.py \
-              --project "StayFinder Khamgaon" \
-              --org "com.stayfinder.khamgaon" \
-              --assets-dir assets \
-              --permissions camera \
-              --permissions location
+          ENTRY="main.py"
+          if [ ! -f "$ENTRY" ] && [ -f "SF305.py" ]; then
+            cp SF305.py main.py
           fi
+
+          LOGO_ARGS=""
+          if [ -f "assets/StayFinder_Khamgaon_Logo.png" ]; then
+            LOGO_ARGS="--android-adaptive-icon assets/StayFinder_Khamgaon_Logo.png --splash-img assets/StayFinder_Khamgaon_Logo.png"
+          fi
+
+          flet build apk main.py \
+            --project "StayFinder Khamgaon" \
+            --org "com.stayfinder.khamgaon" \
+            --assets-dir assets \
+            $LOGO_ARGS \
+            --permissions camera \
+            --permissions location
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
