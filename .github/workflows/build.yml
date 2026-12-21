@@ -34,8 +34,7 @@ jobs:
       - name: Build Android APK
         run: |
           set -e
-          ENTRY="main.py"
-          if [ ! -f "$ENTRY" ] && [ -f "SF305.py" ]; then
+          if [ ! -f "main.py" ] && [ -f "SF305.py" ]; then
             cp SF305.py main.py
           fi
 
@@ -47,7 +46,6 @@ jobs:
           flet build apk main.py \
             --project "StayFinder Khamgaon" \
             --org "com.stayfinder.khamgaon" \
-            --assets-dir assets \
             $LOGO_ARGS \
             --permissions camera \
             --permissions location
