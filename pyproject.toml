@@ -1,33 +1,21 @@
-[build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
-
 [project]
 name = "stayfinder-khamgaon"
 version = "1.0.0"
-description = "StayFinder Khamgaon - Room and hostel discovery app"
 requires-python = ">=3.10"
 dependencies = [
-    "flet>=0.24.0",
-    "supabase>=2.0.0",
-    "pillow>=10.0.0",
-    "openpyxl>=3.1.0",
+    "flet",
+    "supabase",
+    "pillow",
+    "openpyxl",
 ]
 
 [tool.flet]
 org = "com.stayfinder.khamgaon"
 product = "StayFinder Khamgaon"
-company = "StayFinder Khamgaon"
-copyright = "Copyright (c) 2026 StayFinder Khamgaon"
 assets_dir = "assets"
 
 [tool.flet.android]
-android_package = "com.stayfinder.khamgaon"
-adaptive_icon_background = "#0A0E14"
-splash_color = "#0A0E14"
 permissions = [
-    "INTERNET",
-    "CAMERA",
-    "ACCESS_FINE_LOCATION",
-    "ACCESS_COARSE_LOCATION",
+    "camera",
+    "location",
 ]
