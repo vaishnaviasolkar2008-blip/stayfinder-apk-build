@@ -1,26 +1,60 @@
-name: Build StayFinder Android APK
+name: Build StayFinder APK
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
-
-permissions:
-  contents: read
+    branches: [main, master]
+  workflow_dispatch:
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Sync icon & entry
+        run: |
+          set -e
+          if [ ! -f main.py ]; then
+            if [ -f SF305.py ]; then
+              cp SF305.py main.py
+            else
+              LATEST_SF=$(ls -1 SF315*.py SF*.py 2>/dev/null | head -n 1 || true)
+              [ -n "$LATEST_SF" ] && cp "$LATEST_SF" main.py
+            fi
+          fi
+
+          mkdir -p assets
+          src=""
+          if [ -f "assets/StayFinder_Khamgaon_Logo.png" ]; then
+            src="assets/StayFinder_Khamgaon_Logo.png"
+          elif [ -f "StayFinder_Khamgaon_Logo.png" ]; then
+            cp "StayFinder_Khamgaon_Logo.png" "assets/StayFinder_Khamgaon_Logo.png"
+            src="assets/StayFinder_Khamgaon_Logo.png"
+          elif [ -f "assets/stayfinder_app_icon.png" ]; then
+            src="assets/stayfinder_app_icon.png"
+          fi
+
+          if [ -n "$src" ]; then
+            for dst in assets/StayFinder_Khamgaon_Logo.png assets/stayfinder_app_icon.png assets/icon.png assets/icon_android.png assets/splash.png assets/splash_android.png; do
+              [ "$src" != "$dst" ] && cp -f "$src" "$dst" || true
+            done
+            echo "LOGO_READY=1" >> "$GITHUB_ENV"
+          else
+            echo "LOGO_READY=0" >> "$GITHUB_ENV"
+          fi
 
       - name: Install dependencies
         run: |
@@ -28,30 +62,31 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           else
-            pip install flet supabase pillow openpyxl
+            pip install flet supabase openpyxl pillow
           fi
 
       - name: Build Android APK
         run: |
           set -e
-          if [ ! -f "main.py" ] && [ -f "SF305.py" ]; then
-            cp SF305.py main.py
+          if [ "$LOGO_READY" = "1" ]; then
+            flet build apk . \
+              --yes \
+              --org com.stayfinder.khamgaon \
+              --project "StayFinder Khamgaon" \
+              --android-adaptive-icon assets/StayFinder_Khamgaon_Logo.png \
+              --splash-img assets/StayFinder_Khamgaon_Logo.png \
+              --permissions camera \
+              --permissions location
+          else
+            flet build apk . \
+              --yes \
+              --org com.stayfinder.khamgaon \
+              --project "StayFinder Khamgaon" \
+              --permissions camera \
+              --permissions location
           fi
 
-          LOGO_ARGS=""
-          if [ -f "assets/StayFinder_Khamgaon_Logo.png" ]; then
-            LOGO_ARGS="--android-adaptive-icon assets/StayFinder_Khamgaon_Logo.png --splash-img assets/StayFinder_Khamgaon_Logo.png"
-          fi
-
-          flet build apk . \
-            --project "StayFinder Khamgaon" \
-            --org "com.stayfinder.khamgaon" \
-            $LOGO_ARGS \
-            --permissions camera \
-            --permissions location
-
-      - name: Upload APK artifact
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
           name: StayFinder-Khamgaon-APK
           path: build/apk/*.apk
