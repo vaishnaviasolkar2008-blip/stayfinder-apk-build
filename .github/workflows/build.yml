@@ -24,6 +24,7 @@ jobs:
 
       - name: Resolve entrypoint and logo asset
         run: |
+          set -e
           if [ ! -f main.py ]; then
             if [ -f SF305.py ]; then
               cp SF305.py main.py
@@ -39,17 +40,47 @@ jobs:
           fi
 
           mkdir -p assets
-          if [ ! -f assets/StayFinder_Khamgaon_Logo.png ]; then
-            if [ -f StayFinder_Khamgaon_Logo.png ]; then
-              cp StayFinder_Khamgaon_Logo.png assets/StayFinder_Khamgaon_Logo.png
-            elif [ -f assets/stayfinder_app_icon.png ]; then
-              cp assets/stayfinder_app_icon.png assets/StayFinder_Khamgaon_Logo.png
-            else
-              echo "ERROR: StayFinder_Khamgaon_Logo.png not found in repo or assets/"
-              exit 1
-            fi
+          LOGO_SRC=""
+          if [ -f assets/StayFinder_Khamgaon_Logo.png ]; then
+            LOGO_SRC="assets/StayFinder_Khamgaon_Logo.png"
+          elif [ -f StayFinder_Khamgaon_Logo.png ]; then
+            cp StayFinder_Khamgaon_Logo.png assets/StayFinder_Khamgaon_Logo.png
+            LOGO_SRC="assets/StayFinder_Khamgaon_Logo.png"
+          elif [ -f assets/stayfinder_app_icon.png ]; then
+            cp assets/stayfinder_app_icon.png assets/StayFinder_Khamgaon_Logo.png
+            LOGO_SRC="assets/StayFinder_Khamgaon_Logo.png"
           fi
-          cp assets/StayFinder_Khamgaon_Logo.png assets/stayfinder_app_icon.png
+
+          if [ -n "$LOGO_SRC" ]; then
+            cp "$LOGO_SRC" assets/stayfinder_app_icon.png
+            echo "LOGO_READY=1" >> "$GITHUB_ENV"
+          else
+            echo "WARNING: Logo not found in repo or assets/; building APK without custom icon flags."
+            echo "LOGO_READY=0" >> "$GITHUB_ENV"
+          fi
+
+      - name: Ensure Android camera & location manifest permissions
+        run: |
+          set -e
+          python - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          perms = [
+              "android.permission.INTERNET",
+              "android.permission.CAMERA",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.ACCESS_COARSE_LOCATION",
+          ]
+          if manifest.exists():
+              text = manifest.read_text(encoding="utf-8")
+              missing = [p for p in perms if p not in text]
+              if missing:
+                  insert = "\n".join(f'    <uses-permission android:name="{p}" />' for p in missing)
+                  if "<application" in text:
+                      text = text.replace("<application", insert + "\n<application", 1)
+                      manifest.write_text(text, encoding="utf-8")
+          PY
 
       - name: Install dependencies
         run: |
@@ -60,18 +91,30 @@ jobs:
             pip install flet supabase pillow openpyxl
           fi
 
-      - name: Build Android APK with StayFinder logo
+      - name: Build Android APK
         run: |
-          flet build apk main.py \
-            --project "StayFinder Khamgaon" \
-            --org "com.stayfinder.khamgaon" \
-            --assets-dir assets \
-            --android-adaptive-icon assets/StayFinder_Khamgaon_Logo.png \
-            --splash-img assets/StayFinder_Khamgaon_Logo.png \
-            --permissions INTERNET \
-            --permissions CAMERA \
-            --permissions ACCESS_FINE_LOCATION \
-            --permissions ACCESS_COARSE_LOCATION
+          set -e
+          if [ "$LOGO_READY" = "1" ]; then
+            flet build apk main.py \
+              --project "StayFinder Khamgaon" \
+              --org "com.stayfinder.khamgaon" \
+              --assets-dir assets \
+              --android-adaptive-icon assets/StayFinder_Khamgaon_Logo.png \
+              --splash-img assets/StayFinder_Khamgaon_Logo.png \
+              --permissions INTERNET \
+              --permissions CAMERA \
+              --permissions ACCESS_FINE_LOCATION \
+              --permissions ACCESS_COARSE_LOCATION
+          else
+            flet build apk main.py \
+              --project "StayFinder Khamgaon" \
+              --org "com.stayfinder.khamgaon" \
+              --assets-dir assets \
+              --permissions INTERNET \
+              --permissions CAMERA \
+              --permissions ACCESS_FINE_LOCATION \
+              --permissions ACCESS_COARSE_LOCATION
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
