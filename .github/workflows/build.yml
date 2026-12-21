@@ -43,7 +43,7 @@ jobs:
             LOGO_ARGS="--android-adaptive-icon assets/StayFinder_Khamgaon_Logo.png --splash-img assets/StayFinder_Khamgaon_Logo.png"
           fi
 
-          flet build apk main.py \
+          flet build apk . \
             --project "StayFinder Khamgaon" \
             --org "com.stayfinder.khamgaon" \
             $LOGO_ARGS \
